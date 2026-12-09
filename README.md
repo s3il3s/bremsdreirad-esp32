@@ -13,7 +13,7 @@ Die Räder (150 mm) haben ein flaches Felgenbett, auf das ein Streifen Fahrradsc
 
 | Ordner | Was |
 |---|---|
-| `src/`, `platformio.ini` | Firmware für ESP32 + TMC2209 (PlatformIO), mit WLAN-Bedienung |
+| `src/`, `platformio.ini` | Firmware für ESP32 + TMC2209 (PlatformIO), mit WLAN-Bedienung und Akku-Überwachung (`src/akku.h`) |
 | `hardware/cad/` | Parametrisches OpenSCAD-Modell (`bremsdreirad.scad`) |
 | `hardware/stl/` | Alle Druckteile als STL |
 | `hardware/step/` | Gesamte Baugruppe als STEP für Fusion 360 (gezippt) |
@@ -24,9 +24,18 @@ Die Räder (150 mm) haben ein flaches Felgenbett, auf das ein Streifen Fahrradsc
 
 ## Verkabelung
 
-![Verdrahtungsschema](docs/verkabelung.svg)
+Es gibt zwei Varianten:
 
-Alle Verbindungen als Liste: [`docs/verkabelung.html`](docs/verkabelung.html) (herunterladen und im Browser öffnen).
+| Variante | Treiber | Versorgung | Schema |
+|---|---|---|---|
+| **A – Test/Start** | TMC2209 (UART) | max. 24 V (Netzteil oder 6S-LiPo) | [`docs/verkabelung.svg`](docs/verkabelung.svg) · [Liste](docs/verkabelung.html) |
+| **B – Versuch** | TMC5160T Pro (SPI) | 2× Makita 18 V in Reihe = 36 V | [`docs/verkabelung_tmc5160.svg`](docs/verkabelung_tmc5160.svg) · [Liste](docs/verkabelung_tmc5160.html) |
+
+Die HTML-Listen herunterladen und im Browser öffnen.
+
+### Variante A: TMC2209 bis 24 V
+
+![Verdrahtungsschema TMC2209](docs/verkabelung.svg)
 
 **Wichtig:**
 - Step-down **vorher allein** auf 5,0 V einstellen.
@@ -35,15 +44,39 @@ Alle Verbindungen als Liste: [`docs/verkabelung.html`](docs/verkabelung.html) (h
 - 100 µF Elko direkt an VM/GND des TMC2209.
 - Motor **nie** ab- oder anstecken, solange der Akku dran ist.
 
-## Akku: 2× Makita 18 V in Reihe
+### Variante B: TMC5160T Pro mit 2× Makita 18 V (36 V)
 
-Für 36 V (bessere Drehzahlreserve) werden zwei Makita-18-V-Akkus in Reihe geschaltet (42 V voll, ca. 30 V leer).
-Sie liegen in zwei Wannen links und rechts direkt neben der Hinterachse und belasten so das gebremste Rad.
-**Nur mit TMC5160** – der TMC2209 verträgt nur ca. 28 V.
+![Verdrahtungsschema TMC5160](docs/verkabelung_tmc5160.svg)
 
-Makita-Akkus schalten ohne Werkzeug nicht selbst ab. Ein Spannungsteiler (120 kΩ / 8,2 kΩ) an **GPIO 34** misst die Akkuspannung
-(`src/akku.h`): Unter **31 V** sperren beide Programme den Motor, erst über 33,5 V wieder frei. Spannung, Ladung und Zustand stehen
-auf der WLAN-Seite; dort lässt sich die Anzeige mit einer Multimeter-Messung kalibrieren (`vcal <Volt>`). Ohne Akku (nur USB) wird nichts gesperrt.
+Zwei Makita-18-V-Akkus (z. B. 2× 4 Ah) in Reihe ergeben 36 V (42 V voll, ca. 30 V leer) und damit deutlich mehr
+Drehmoment bei 20 Hz. Die Akkus liegen in zwei Wannen links und rechts direkt neben der Hinterachse und belasten so das gebremste Rad.
+
+**Unterschiede zu Variante A:**
+- **Nur mit TMC5160** – der TMC2209 verträgt nur ca. 28 V und geht an 36 V sofort kaputt.
+- SPI statt UART: GPIO 23 → SDI, GPIO 18 → SCK, GPIO 5 → CSN, SDO → GPIO 19. Der 1-kΩ-Widerstand und die Brücken MS1/MS2 nach GND entfallen.
+- 10 kΩ von EN nach 3V3 (Motor bleibt beim Starten/Flashen stromlos), CLK an GND.
+- Step-down **LM2596HV** (der normale LM2596 verträgt nur 40 V), Elko **63 V**.
+- **Sicherung 3 A direkt am Akku**, dann der Hauptschalter – die Akkus liefern bei Kurzschluss über 100 A.
+- Akku 1 (−) an Akku 2 (+); Akku 1 (+) ist 36 V, Akku 2 (−) ist GND. Beide Akkus gleich (Kapazität, Ladung), einzeln laden.
+
+> Die Firmware steuert derzeit noch den **TMC2209** über UART an. Die SPI-Umstellung für den TMC5160 folgt, sobald der Treiber da ist.
+
+#### Akku-Überwachung (optional)
+
+Makita-Akkus schalten ohne Werkzeug bei Unterspannung nicht selbst ab. Wer möchte, misst die Akkuspannung über einen
+Spannungsteiler (Akku+ → 120 kΩ → **GPIO 34** → 8,2 kΩ + 100 nF → GND):
+
+- Unter **31 V** stoppen beide Programme den Motor und sperren ihn, erst über **33,5 V** wieder frei.
+- Spannung, ungefähre Ladung und Zustand stehen auf der WLAN-Seite.
+- Anzeige einmal kalibrieren: Akkuspannung mit dem Multimeter messen und auf der WLAN-Seite eintragen (oder `vcal <Volt>`).
+- Ohne Akku (nur USB) wird nichts gesperrt.
+
+**Ohne Spannungsteiler** in `src/akku.h` `MESSUNG = false` setzen – sonst liest der offene Pin zufällige Werte und kann den Motor fälschlich sperren. Die WLAN-Seite zeigt dann „Messung aus“.
+
+**In beiden Fällen:**
+- Nach jedem Versuch den **Hauptschalter ausschalten**. Step-down und ESP32 ziehen auch im Leerlauf ca. 70 mA – zwei 4-Ah-Akkus sind sonst nach 2–3 Tagen tiefentladen. Davor schützt auch der Spannungsteiler nicht.
+- Akkus nach jedem Versuchstag laden und vor dem Start die Ladeanzeige am Akku prüfen.
+- Im Betrieb (ca. 0,3–0,4 A) reichen zwei volle 4-Ah-Akkus für rund 10 Stunden.
 
 ## Firmware
 
@@ -63,15 +96,18 @@ WLAN `Bremsdreirad` / `physik123`, dann **http://192.168.4.1**:
 - Motorstrom, SpreadCycle/StealthChop umschalten
 - Treiberstatus: UART-Verbindung, Temperatur, Kurzschluss, offene Spule
 - **Drehzahltest:** fährt 2 → 20 Hz in 2-Hz-Stufen (je 2 s) – hören, ab wann der Motor stottert
+- **Akkuanzeige** (wenn der Spannungsteiler eingebaut ist), Motor-Sperre bei leerem Akku
 - **Hallsensor an GPIO 33 (optional):** misst die tatsächliche Drehzahl über den Magneten im Exzenter, zeigt Schritte pro Umdrehung (Schrittverlust) und ein Feld, das bei Magnet grün wird – so lässt sich die Magnet-Orientierung prüfen
 
 Empfehlung für den ersten Start: 800 mA, 2 Hz, Hochlauf 50 Hz/s. Kühlkörper auf den TMC2209!
+
+Hinweis: Im Motortest hängt der Exzenter-Hallsensor an **GPIO 33**, im Hauptprogramm an **GPIO 32** (dort ist GPIO 33 das Rampenende).
 
 ### WLAN
 Der ESP32 öffnet ein eigenes WLAN – kein Router nötig:
 - **Name:** `Bremsdreirad` · **Passwort:** `physik123` (oben in `src/main.cpp` änderbar)
 - Verbinden, dann im Browser **http://192.168.4.1** öffnen (Meldung „kein Internet“ ignorieren)
-- Live: gemessene Drehzahl am Exzenter, Zustand beider Hallsensoren, Treiberstatus
+- Live: gemessene Drehzahl am Exzenter, Zustand beider Hallsensoren, Treiberstatus, Akkuspannung
 - Knöpfe: STOP, Bremse öffnen, Referenzfahrt, Testlauf, Scharf (Rampe), Feinjustage, „als offen speichern“
 - Letzter Bremslauf als Diagramm, Tabelle und CSV-Download
 
