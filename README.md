@@ -19,6 +19,7 @@ Die Räder (150 mm) haben ein flaches Felgenbett, auf das ein Streifen Fahrradsc
 | `hardware/step/` | Gesamte Baugruppe als STEP für Fusion 360 (gezippt) |
 | `hardware/README.md` | Druckhinweise, Kaufteile, Parameter zum Anpassen |
 | `docs/verkabelung.svg` / `.html` | Verdrahtungsschema mit Verbindungslisten |
+| `docs/verkabelung_tmc5160.svg` / `.html` | Variante mit TMC5160T Pro (SPI), 2× Makita 18 V in Reihe und Akku-Messung |
 | `docs/materialliste.csv` | Materialliste mit geschätzten Preisen |
 
 ## Verkabelung
@@ -33,6 +34,16 @@ Alle Verbindungen als Liste: [`docs/verkabelung.html`](docs/verkabelung.html) (h
 - Hallsensoren A3144 an **5 V** (brauchen ≥ 4,5 V), Ausgänge mit 10 kΩ nach **3V3**.
 - 100 µF Elko direkt an VM/GND des TMC2209.
 - Motor **nie** ab- oder anstecken, solange der Akku dran ist.
+
+## Akku: 2× Makita 18 V in Reihe
+
+Für 36 V (bessere Drehzahlreserve) werden zwei Makita-18-V-Akkus in Reihe geschaltet (42 V voll, ca. 30 V leer).
+Sie liegen in zwei Wannen links und rechts direkt neben der Hinterachse und belasten so das gebremste Rad.
+**Nur mit TMC5160** – der TMC2209 verträgt nur ca. 28 V.
+
+Makita-Akkus schalten ohne Werkzeug nicht selbst ab. Ein Spannungsteiler (120 kΩ / 8,2 kΩ) an **GPIO 34** misst die Akkuspannung
+(`src/akku.h`): Unter **31 V** sperren beide Programme den Motor, erst über 33,5 V wieder frei. Spannung, Ladung und Zustand stehen
+auf der WLAN-Seite; dort lässt sich die Anzeige mit einer Multimeter-Messung kalibrieren (`vcal <Volt>`). Ohne Akku (nur USB) wird nichts gesperrt.
 
 ## Firmware
 

@@ -17,6 +17,7 @@
 #include <FastAccelStepper.h>
 #include <Preferences.h>
 #include "web_page.h"
+#include "akku.h"
 
 // ---------------- WLAN ----------------
 const char *AP_SSID = "Bremsdreirad";
@@ -186,7 +187,8 @@ void printHelp() {
       "  home      Referenzfahrt, danach 'offen'\n"
       "  j <n>     Exzenter um n Schritte drehen;  cal = Stellung als 'offen' speichern\n"
       "  run       Bremslauf jetzt;  arm = warten auf Rampe;  stop = sofort anhalten\n"
-      "  off / on  Motor stromlos / bestromt;  status;  log\n");
+      "  off / on  Motor stromlos / bestromt;  status;  log\n"
+      "  vcal <V>  Akkuanzeige auf gemessene Spannung kalibrieren\n");
 }
 
 // ---------------- Log ----------------
@@ -272,6 +274,10 @@ void handleCommand(String line) {
   if (busy) { out("Laeuft gerade - erst STOP oder abwarten.\n"); return; }
   if (mode == Mode::ARMED && cmd != "status" && cmd != "log") { mode = Mode::IDLE; out("Scharf-Modus beendet.\n"); }
 
+  if (akku::blocked() && (cmd == "run" || cmd == "arm" || cmd == "open" || cmd == "home" || cmd == "j" || cmd == "on")) {
+    out("Akku leer (%.1f V) - Motor gesperrt. Akkus laden.\n", akku::volts); return;
+  }
+  if (cmd == "vcal" && !isnan(val)) { out("%s\n", akku::calibrate(val).c_str()); return; }
   if (cmd == "help") printHelp();
   else if (cmd == "f" && !isnan(val)) { cfg.freqHz = constrain(val, 0.5f, 25.0f); saveSettings(); printSettings(); }
   else if (cmd == "a" && !isnan(val)) { cfg.accelHzPerS = constrain(val, 10.0f, 2000.0f); saveSettings(); printSettings(); }
@@ -317,15 +323,15 @@ void webCmd() {
 
 void webStatus() {
   if (mode != Mode::RUNNING && millis() - drvCheckedMs > 2000) checkDriver();
-  char buf[400];
+  char buf[560];
   snprintf(buf, sizeof buf,
     "{\"mode\":\"%s\",\"homed\":%s,\"f\":%.2f,\"a\":%.0f,\"t\":%lu,\"i\":%u,\"off\":%ld,"
     "\"pos\":%ld,\"pulses\":%lu,\"hz\":%.3f,\"hallExz\":%d,\"hallRamp\":%d,"
-    "\"uart\":%s,\"ot\":%s,\"otpw\":%s,\"logId\":%lu}",
+    "\"uart\":%s,\"ot\":%s,\"otpw\":%s,\"logId\":%lu,%s}",
     modeName(), homed ? "true" : "false", cfg.freqHz, cfg.accelHzPerS, (unsigned long)cfg.runTimeMs,
     cfg.currentMa, (long)cfg.releaseOffset, (long)stepper->getCurrentPosition(),
     (unsigned long)exzPulseCount, liveHz(), digitalRead(PIN_HALL_EXZ) == LOW, digitalRead(PIN_HALL_RAMP) == LOW,
-    drvUart ? "true" : "false", drvOt ? "true" : "false", drvOtpw ? "true" : "false", (unsigned long)logId);
+    drvUart ? "true" : "false", drvOt ? "true" : "false", drvOtpw ? "true" : "false", (unsigned long)logId, akku::json());
   server.send(200, "application/json", buf);
 }
 
@@ -391,6 +397,7 @@ void setup() {
   attachInterrupt(digitalPinToInterrupt(PIN_HALL_EXZ), isrExz, FALLING);
   attachInterrupt(digitalPinToInterrupt(PIN_HALL_RAMP), isrRamp, FALLING);
 
+  akku::begin();
   setupWeb();
   printDriverStatus();
   printSettings();
@@ -399,6 +406,12 @@ void setup() {
 
 void loop() {
   server.handleClient();
+  if (akku::update()) {               // Unterspannung -> Motor sofort aus
+    stepper->forceStopAndNewPosition(stepper->getCurrentPosition());
+    stepper->disableOutputs();
+    runFinished = false; homed = false; mode = Mode::IDLE;
+    Serial.printf("AKKU LEER (%.1f V) - Motor gesperrt.\n", akku::volts);
+  }
 
   static String line;
   while (Serial.available()) {

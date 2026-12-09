@@ -20,29 +20,32 @@ Schrauben;Madenschraube M3 × 6 + Mutter M3;;1;1;Exzenter auf der Motorwelle
 Schrauben;Schrauben M2,5 × 6;selbstschneidend;4;1;Lochrasterplatine
 Antrieb & Elektronik;Schrittmotor NEMA17;z. B. 17HS4401 (40 mm, 1,7 A), 5-mm-D-Welle, mit Kabel;1;12;Treibt den Exzenter (bis 1200 U/min)
 Antrieb & Elektronik;Schrittmotortreiber TMC2209;StepStick-Modul mit Kühlkörper;1;6;
-Antrieb & Elektronik;Elko 100 µF / 35 V;;1;0,5;Direkt am Versorgungseingang des Treibers
+Antrieb & Elektronik;Elko 100–470 µF / 63 V;Low ESR;1;1;Direkt an VM/GND des Treibers, Plus an VM
 Antrieb & Elektronik;ESP32 DevKit;ESP32-WROOM-32 DevKit V1;1;8;Steuerung + Datenlogging
-Antrieb & Elektronik;Step-down-Wandler;z. B. LM2596 oder Mini360, auf 5 V eingestellt;1;3;Versorgung ESP32 und Hallsensoren
+Antrieb & Elektronik;Step-down LM2596HV;Eingang bis 53 V (Akku max. 42 V), auf 5,0 V eingestellt;1;4;Versorgung ESP32 und Hallsensoren
 Antrieb & Elektronik;Hallsensor A3144;TO-92 (10er-Pack);2 + Reserve;3;Rampenende + Exzenter, VCC an 5 V
-Antrieb & Elektronik;Widerstände 10 kΩ;;2;1;Pull-ups für die Hallsensoren (nach 3V3)
+Antrieb & Elektronik;Widerstände 10 kΩ;;3;1;Pull-ups Hallsensoren (2) + EN-Pull-up am TMC5160 (1)
 Antrieb & Elektronik;Widerstand 1 kΩ;;1;0;UART TX → PDN_UART
 Antrieb & Elektronik;Neodym-Magnet 5 × 2 mm;N52, Scheibe;2;3;In den Exzenter kleben (Südpol zum Sensor)
 Antrieb & Elektronik;Neodym-Magnet 10 × 3 mm;N52, Scheibe;2;3;Rampenende (Auslöser)
-Antrieb & Elektronik;Akku 6S LiPo;22,2 V, 1000–1300 mAh, XT60;1;35;"Für 1200 U/min; Akkuwanne ggf. anpassen. Alternative 4S = weniger Drehzahlreserve"
-Antrieb & Elektronik;LiPo-Ladegerät mit Balancer;nur falls nicht vorhanden;1;30;Optional
-Antrieb & Elektronik;Hauptschalter;Kippschalter ≥ 5 A;1;2;
-Antrieb & Elektronik;XT60-Buchse;;1;2;Akkuanschluss
+Antrieb & Elektronik;2× Makita-Akku 18 V (LXT);z. B. BL1830/BL1850, gleiche Kapazität und Ladung;2;0;"In Reihe = 36 V (42 V voll); meist vorhanden"
+Antrieb & Elektronik;Makita-Ladegerät;nur falls nicht vorhanden;1;0;Jeden Akku einzeln laden
+Antrieb & Elektronik;Hauptschalter;Kippschalter ≥ 5 A, für ≥ 50 V DC;1;2;
+Antrieb & Elektronik;2× Makita-Akkuadapter mit Kabel;für 18 V LXT, fertig oder 3D-gedruckt;2;16;Plus Akku 1 → Sicherung, Minus Akku 1 → Plus Akku 2, Minus Akku 2 → GND
 Antrieb & Elektronik;Lochrasterplatine;50 × 70 mm;1;1;
 Antrieb & Elektronik;Stift- und Buchsenleisten;für ESP32 und TMC2209 steckbar;1 Set;2;
 Antrieb & Elektronik;Schraubklemmen;2-polig, RM 5,08;4;1;Motor, Akku, Sensoren
 Antrieb & Elektronik;Kabel / Litze + Dupont-Kabel;0,25 mm² und 0,75 mm²;1 Set;5;
 Antrieb & Elektronik;Schrumpfschlauch;Sortiment;1;2;
+Antrieb & Elektronik;Schrittmotortreiber BTT TMC5160T Pro;8–56 V, SPI, Messwiderstand 0,075 Ω;1;20;Für 36 V (TMC2209 nur bis ca. 28 V)
+Antrieb & Elektronik;Sicherungshalter + Sicherung 3 A;für ≥ 50 V DC;1;3;Direkt am Akku, vor dem Schalter
+Antrieb & Elektronik;Spannungsteiler Akku-Messung;120 kΩ + 8,2 kΩ, Kondensator 100 nF;1;1;"Akku + → GPIO 34; Firmware sperrt den Motor unter 31 V"
 3D-Druck;Filament PLA oder PETG;ca. 0,6–0,7 kg für alle Teile;1 Rolle;20;Grundplatten, Gabeln, Felgen, Halter
 3D-Druck;Filament TPU 95A;ca. 0,15 kg;1 Rolle;25;3 Reifen
 Räder;Fahrradschlauch (alt);ca. 1 mm Wandstärke;1;0;Lauffläche: 3 Streifen 18 × ca. 435 mm
 Räder;Kontaktkleber;z. B. Pattex Kontakt, oder Vulkanisierlösung;1;5;Schlauch vollflächig auf die Felgen kleben
 Versuchsaufbau;Ballastgewichte;gesamt ca. 2,5 kg, in Stufen (z. B. 5 × 0,5 kg);1 Set;10;Tief und nahe der Hinterachse montieren
-Versuchsaufbau;Klettband;20 mm breit;1;2;Akku + Ballast
+Versuchsaufbau;Klettband;20 mm breit;1;2;Makita-Akkus in den Wannen sichern + Ballast
 Versuchsaufbau;Rampe;Brett/Siebdruckplatte ca. 1,2 × 0,3 m + Unterbau;1;20;Dazu eine glatte, gleichbleibende Auslauffläche
 Versuchsaufbau;Maßband + Markierband;;1;3;Bremsweg ablesen
 Versuchsaufbau;Sekundenkleber / 2K-Kleber;;1;4;Magnete und Muttern fixieren

@@ -17,7 +17,7 @@ part = "assembly";   // assembly | rad_hinten | rad_vorne | reifen | hall_arm |
                      // grundplatte_hinten | grundplatte_vorne |
                      // gabel_links | gabel_rechts | achsbock_vorne |
                      // motorhalter | exzenter | pleuel |
-                     // elektronik_traeger | akku_wanne | hallsensor_halter |
+                     // elektronik_traeger | makita_wanne_links | makita_wanne_rechts | hallsensor_halter |
                      // distanz_lang | distanz_kurz
 
 $fn = 72;
@@ -54,7 +54,7 @@ caliper_bolt_d  = 6.4;    // M6 (bei M5: 5.5)
 wheelbase   = 200;
 plate_t     = 8;
 plate_z     = 40;         // Unterkante Grundplatte (Bodenfreiheit)
-plate_w     = 120;
+plate_w     = 200;        // breit genug fuer die Makita-Akkus neben dem Hinterrad (120 + n*40, sonst passt das Lochraster nicht)
 grid        = 20;         // M4-Lochraster der Grundplatte
 hole_m4     = 4.5;
 fork_l_in   = 38;         // Innenseite Gabelplatte Scheibenseite (+y)
@@ -221,16 +221,17 @@ module fork(left=true) {
     y_in  = left ? fork_l_in : fork_r_in;
     y0    = left ? y_in : y_in - fork_t;
     hole_y = left ? 50 : -30;
-    foot_y0 = left ? y_in : y_in - 26;
-    foot_w  = left ? plate_w/2 - y_in : 26;
+    foot_w  = 20;                         // schmal, damit daneben die Akkuwannen Platz haben
+    foot_y0 = left ? y_in : y_in - foot_w;
+    rib_w   = 8;
     difference() {
         union() {
             at_y(y0, fork_t) fork_profile(left);
             // Fussflansch nach aussen
             translate([-70, foot_y0, pz]) cube([120, foot_w, 6]);
             // Stuetzrippen
-            for (x=[-50, 30]) translate([x-3, left ? y_in+fork_t : y_in-fork_t-14, pz])
-                hull() { cube([6, 14, 1]); translate([0, left?0:14, 0]) cube([6, eps, 30]); }
+            for (x=[-50, 30]) translate([x-3, left ? y_in+fork_t : y_in-fork_t-rib_w, pz])
+                hull() { cube([6, rib_w, 1]); translate([0, left?0:rib_w, 0]) cube([6, eps, 30]); }
         }
         for (x=[-60:grid:40]) translate([x, hole_y, 0]) cylinder(d=hole_m4, h=200, $fn=20);
     }
@@ -399,15 +400,40 @@ module electronics_tray() {
     }
 }
 
-// Akku-Wanne mit Klettband-Schlitzen
-akku = [76, 35, 24];   // z.B. 3S LiPo 1000-1300 mAh (Masse anpassen!)
-module battery_cradle() {
+// ---------------- 2x Makita 18 V (in Reihe = 36 V) neben dem Hinterrad ----------------
+// Akku liegt normal (Schiene oben), Adapter mit Kabel steckt oben auf der Schiene.
+mak      = [115, 76, 65];     // BL1830/BL1850 ca. 115 x 76 x 65 mm (MESSEN!)
+mak_ad   = [80, 62, 26];      // Akkuadapter mit Kabelanschluss (Platzhalter, je nach Modell)
+mak_wall = 3;
+mak_base = 5;
+mak_wh   = 30;                // Wandhoehe
+mak_gap  = 1;                 // Spiel rundum
+mak_in   = [mak[0] + 2*mak_gap, mak[1] + 2*mak_gap];
+mak_out  = [mak_in[0] + 2*mak_wall, mak_in[1] + 2*mak_wall];
+mak_y_l  = 60;                // Aussenkante links (neben Gabelfuss)
+mak_y_r  = -120;              // Aussenkante rechts (Wanne liegt bei y -120 ... -37)
+
+// hole_y: Lage der Befestigungsloecher quer zur Wanne (relativ zur Wannenkante), auf dem 20-mm-Raster
+module makita_tray(hole_y) {
     difference() {
-        translate([-3,-3,0]) cube([akku[0]+6, akku[1]+6, 12]);
-        translate([0,0,3]) cube([akku[0], akku[1], 20]);
-        for (x=[8, akku[0]-12]) translate([x, -10, 1]) cube([4, akku[1]+20, 1.6]);  // Klettband
-        for (x=[15, 55]) translate([x, akku[1]/2, -1]) cylinder(d=hole_m4, h=10, $fn=20);
+        translate([-mak_out[0]/2, 0, 0]) cube([mak_out[0], mak_out[1], mak_base + mak_wh]);
+        translate([-mak_in[0]/2, mak_wall, mak_base]) cube([mak_in[0], mak_in[1], 100]);
+        // Griffmulden an den Stirnseiten zum Herausnehmen
+        for (sx=[-1,1]) translate([sx*mak_out[0]/2, mak_out[1]/2, mak_base + mak_wh]) rotate([0,90,0]) cylinder(r=14, h=10, center=true);
+        // Schlitze fuer Klettband (20 mm) quer ueber den Akku
+        for (x=[-32, 32]) translate([x - 12, -1, mak_base + 3]) cube([24, mak_out[1] + 2, 3]);
+        // M4 mit Senkung von innen (Kopf versenkt, Akku liegt plan)
+        for (x=[-40, 0, 40], y=hole_y) translate([x, y, -1]) {
+            cylinder(d=hole_m4, h=20, $fn=20);
+            translate([0, 0, mak_base - 2.4 + 1]) cylinder(d=8, h=10, $fn=24);
+        }
+        // Gewicht sparen im Boden ausserhalb der Plattenauflage
+        for (x=[-20, 20]) translate([x - 8, mak_out[1]/2 - 12, -1]) cube([16, 24, mak_base - 2 + 1]);
     }
+}
+module makita_dummy() {
+    color([0.0, 0.53, 0.55]) translate([-mak[0]/2, 0, 0]) cube([mak[0], mak[1], mak[2]]);
+    color([0.15,0.15,0.15]) translate([-mak_ad[0]/2 + 10, (mak[1] - mak_ad[1])/2, mak[2]]) cube([mak_ad[0], mak_ad[1], mak_ad[2]]);
 }
 
 // Hallsensor (A3144 / KY-003, TO-92) unter der Platte, Abstand zum Boden ~8 mm
@@ -532,8 +558,10 @@ module assembly() {
     c("Elektronik_Traeger", "MediumSeaGreen") translate([78, -8, pz]) electronics_tray();
     c("Platine_Platzhalter", [0.1,0.4,0.15]) translate([78+4, -8+4, pz+10]) cube([76, 56, 1.6]);
     c("ESP32_Platzhalter", [0.1,0.1,0.12]) translate([88, 4, pz+11.6]) cube([52, 28, 3]);
-    c("Akku_Wanne", "MediumSeaGreen") translate([85, -30-akku[1]/2, pz]) battery_cradle();
-    c("Akku_Platzhalter", [0.2,0.3,0.6]) translate([85, -30-akku[1]/2, pz+3]) cube(akku);
+    c("Makita_Wanne_links", "MediumSeaGreen") translate([0, mak_y_l, pz]) makita_tray([10, 30]);
+    c("Makita_Wanne_rechts", "MediumSeaGreen") translate([0, mak_y_r, pz]) makita_tray([30, 50, 70]);
+    c("Makita_18V_Platzhalter_links", [0.0,0.53,0.55]) translate([0, mak_y_l + mak_wall + mak_gap, pz + mak_base]) makita_dummy();
+    c("Makita_18V_Platzhalter_rechts", [0.0,0.53,0.55]) translate([0, mak_y_r + mak_wall + mak_gap, pz + mak_base]) makita_dummy();
     c("Hallsensor_Halter", "MediumSeaGreen") translate([220, 0, plate_z]) mirror([0,0,1]) hall_holder();
 }
 
@@ -554,7 +582,8 @@ else if (part == "hall_arm")           rotate([0,-90,0]) hall_arm();
 else if (part == "exzenter")           eccentric();
 else if (part == "pleuel")             conrod();
 else if (part == "elektronik_traeger") electronics_tray();
-else if (part == "akku_wanne")         battery_cradle();
+else if (part == "makita_wanne_links")  makita_tray([10, 30]);
+else if (part == "makita_wanne_rechts") makita_tray([30, 50, 70]);
 else if (part == "hallsensor_halter")  hall_holder();
 else if (part == "distanz_lang")       spacer(fork_l_in - disc_offset - disc_t);
 else if (part == "distanz_kurz")       spacer(-wheel_w/2 - fork_r_in);
