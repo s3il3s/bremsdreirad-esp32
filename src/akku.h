@@ -18,6 +18,10 @@
 
 namespace akku {
 
+// Spannungsteiler eingebaut? Ohne Teiler auf false setzen, sonst liest der offene Pin
+// zufaellige Werte und kann den Motor faelschlich sperren.
+constexpr bool     MESSUNG    = true;
+
 constexpr int      PIN        = 34;
 constexpr float    R1         = 120000.0f;
 constexpr float    R2         = 8200.0f;
@@ -36,6 +40,7 @@ static uint32_t belowSince = 0;
 static Preferences prefs;
 
 static float readRaw() {
+  if (!MESSUNG) return 0;
   uint32_t mv = 0;
   for (int i = 0; i < 16; i++) mv += analogReadMilliVolts(PIN);
   return mv / 16.0f / 1000.0f * (R1 + R2) / R2;
@@ -75,6 +80,7 @@ static int percent() {
 }
 
 static const char *state() {
+  if (!MESSUNG) return "Messung aus";
   if (!present()) return "kein Akku (USB)";
   if (low) return "LEER - Motor gesperrt";
   if (volts < V_WARN) return "fast leer";
