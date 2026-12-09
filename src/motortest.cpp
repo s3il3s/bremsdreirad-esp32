@@ -7,6 +7,7 @@
  *    Frequenz waehrend des Laufs aendern, Richtung, Schrittweise drehen
  *  - Treiber: Strom, SpreadCycle/StealthChop, UART-Verbindung, Temperatur- und Fehlerflags
  *  - Drehzahltest: faehrt automatisch 2 -> 20 Hz in Stufen hoch (hoeren, ab wann er stottert)
+ *  - Akkuspannung an GPIO 34 (Spannungsteiler 120k/8k2), Motor-Sperre unter 31 V
  *  - Hallsensor an GPIO 33: misst die tatsaechliche Drehzahl (1 Magnet = 1 Impuls pro Umdrehung),
  *    zeigt Schritte pro Umdrehung (Schrittverlust) und eine Anzeige, die bei Magnet gruen wird
  *
@@ -18,6 +19,7 @@
 #include <WebServer.h>
 #include <TMCStepper.h>
 #include <FastAccelStepper.h>
+#include "akku.h"
 
 // ---------------- WLAN ----------------
 const char *AP_SSID = "Bremsdreirad";
@@ -157,6 +159,9 @@ String handleCommand(String line) {
   cmd.toLowerCase();
   char buf[120];
 
+  if (akku::blocked() && (cmd == "run" || cmd == "sweep" || cmd == "j" || cmd == "on"))
+    return "Akku leer - Motor gesperrt. Akkus laden.";
+  if (cmd == "vcal" && !isnan(val)) return akku::calibrate(val);
   if (cmd == "stop") { stopSoft(); return "Bremst sanft ab."; }
   if (cmd == "notstop") {
     sweepActive = false;
@@ -265,6 +270,12 @@ label{display:block;margin:10px 0 2px;font-weight:600}input[type=range]{width:10
 <div class="row"><button class="sec" onclick="c('dir')">Richtung wechseln</button></div>
 <div id="msg"></div></div>
 
+<div class="card"><h2>Akku (2× Makita in Reihe)</h2>
+<div class="big"><div><span id="vb">–</span><small>Volt</small></div><div><span id="vp">–</span><small>ca. Ladung</small></div><div><span id="vs" style="font-size:16px">–</span><small>Zustand</small></div></div>
+<div class="row"><input id="vc" type="number" step="0.01" placeholder="gemessen, z. B. 39.8" style="flex:1;padding:10px;border:1px solid #d1d5db;border-radius:10px;font-size:16px">
+<button class="sec" onclick="c('vcal '+vc.value)">Anzeige kalibrieren</button></div>
+<small style="color:#6b7280">Unter 31 V wird der Motor gesperrt, damit die Makita-Akkus nicht tiefentladen werden. Ab 33,5 V wieder frei.</small></div>
+
 <div class="card"><h2>Treiber</h2>
 <label>Motorstrom <span class="val" id="iv"></span></label>
 <input id="i" type="range" min="200" max="1400" step="50" oninput="iv.textContent=this.value+' mA'" onchange="c('i '+this.value)">
@@ -280,6 +291,8 @@ $('st').textContent=s.running?(s.sweep?'Drehzahltest '+s.sweepHz+' Hz':'läuft')
 $('ist').textContent=s.hz.toFixed(2);$('hhz').textContent=s.hhz.toFixed(2);$('pos').textContent=s.rev.toFixed(2);
 if(lastCnt>=0&&s.hcnt!==lastCnt)flashUntil=Date.now()+180;lastCnt=s.hcnt;
 const on=s.hnow||Date.now()<flashUntil;$('lamp').className=on?'on':'';$('lamp').textContent=on?'Magnet erkannt':'kein Magnet';
+const vb=$('vb');vb.textContent=s.vbat>=8?s.vbat.toFixed(1):'–';$('vp').textContent=s.vpct>=0?s.vpct+' %':'–';
+$('vs').textContent=s.vstate;$('vs').className=s.vlow?'bad':(s.vwarn?'bad':'good');
 $('hcnt').textContent=s.hcnt;$('hrpm').textContent=Math.round(s.hhz*60);
 $('hspp').textContent=s.hspp?s.hspp+' (Soll '+s.spr+')':'–';
 if(s.hspp&&s.running){const d=s.hspp-s.spr,bad=Math.abs(d)>s.spr/20;$('hdev').innerHTML=`<span class="${bad?'bad':'good'}">${d>0?'+':''}${d} Schritte${bad?' – Schrittverlust!':''}</span>`;}
@@ -315,17 +328,17 @@ void webStatus() {
   if (millis() - drvCheckedMs > 1000) checkDriver();
   float hz = stepper->getCurrentSpeedInMilliHz() / 1000.0f / STEPS_PER_REV;
   float rev = (float)stepper->getCurrentPosition() / STEPS_PER_REV;
-  char buf[600];
+  char buf[760];
   snprintf(buf, sizeof buf,
     "{\"running\":%s,\"sweep\":%s,\"sweepHz\":%.0f,\"hz\":%.3f,\"rev\":%.3f,\"f\":%.1f,\"a\":%.0f,\"i\":%u,"
     "\"spread\":%s,\"en\":%s,\"fwd\":%s,\"uart\":%s,\"ot\":%s,\"otpw\":%s,\"s2g\":%s,\"ol\":%s,\"irms\":%u,"
-    "\"hhz\":%.3f,\"hnow\":%s,\"hcnt\":%lu,\"hspp\":%ld,\"spr\":%lu}",
+    "\"hhz\":%.3f,\"hnow\":%s,\"hcnt\":%lu,\"hspp\":%ld,\"spr\":%lu,%s}",
     stepper->isRunning() ? "true" : "false", sweepActive ? "true" : "false", sweepHz, fabsf(hz), rev,
     freqHz, accelHzPerS, currentMa, spreadCycle ? "true" : "false", enabled ? "true" : "false",
     forward ? "true" : "false", drvUart ? "true" : "false", drvOt ? "true" : "false",
     drvOtpw ? "true" : "false", drvS2g ? "true" : "false", drvOl ? "true" : "false", drvIrms,
     hallHz(), digitalRead(PIN_HALL) == LOW ? "true" : "false", (unsigned long)hallCount,
-    (long)stepsPerPulse, (unsigned long)STEPS_PER_REV);
+    (long)stepsPerPulse, (unsigned long)STEPS_PER_REV, akku::json());
   server.send(200, "application/json", buf);
 }
 
@@ -345,6 +358,7 @@ void setup() {
   stepper->setAutoEnable(false);
   stepper->enableOutputs();
 
+  akku::begin();
   pinMode(PIN_HALL, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(PIN_HALL), isrHall, FALLING);
 
@@ -363,11 +377,17 @@ void setup() {
   checkDriver();
   Serial.printf("WLAN '%s' (Passwort %s) -> http://%s\n", AP_SSID, AP_PASS, WiFi.softAPIP().toString().c_str());
   Serial.printf("UART zum TMC2209: %s\n", drvUart ? "OK" : "FEHLER");
-  Serial.println("Befehle auch hier: run, stop, notstop, f <Hz>, a <Hz/s>, i <mA>, j <Umdr.>, dir, mode, on, off, sweep, hallreset");
+  Serial.println("Befehle auch hier: run, stop, notstop, f <Hz>, a <Hz/s>, i <mA>, j <Umdr.>, dir, mode, on, off, sweep, hallreset, vcal <Volt>");
 }
 
 void loop() {
   server.handleClient();
+  if (akku::update()) {               // Unterspannung -> Motor sofort aus
+    sweepActive = false;
+    stepper->forceStopAndNewPosition(stepper->getCurrentPosition());
+    stepper->disableOutputs(); enabled = false;
+    Serial.printf("AKKU LEER (%.1f V) - Motor gesperrt.\n", akku::volts);
+  }
   handleHallPulses();
 
   static String line;

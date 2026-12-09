@@ -14,7 +14,7 @@ Gesamtansicht: `part = "assembly"`. Einzelteil: z. B. `part = "pleuel"` setzen u
 | `act_uv`, `lever_tip` | [-26, 10], x = -60 | Drehpunkt des Bremshebels am Sattel und Loch für den Gelenkkopf |
 | `fork_l_in` | 38 mm | Platz zwischen Scheibe und Gabelplatte (Sattelbreite) |
 | `eccentric_e` | 4 mm | Exzentrizität -> Hub = 2·e (STLs für e = 2…6 liegen bei) |
-| `akku` | 76×35×24 | Maße eures Akkus |
+| `mak` | 115 × 76 × 65 | Maße eurer Makita-Akkus |
 
 **Wichtig:** Den Bremssattel habe ich nur grob modelliert (Gehäuse, Beläge, Hebel), da es viele verschiedene Scooter-Sättel gibt. Die Langlöcher (±7 mm) gleichen etwas aus. Wenn der Sattel eine andere Befestigung hat (z. B. radial statt axial verschraubt), muss `fork_profile()` angepasst werden.
 
@@ -25,7 +25,7 @@ Gesamtansicht: `part = "assembly"`. Einzelteil: z. B. `part = "pleuel"` setzen u
 | rad_hinten | 1 | mit Scheibenflansch |
 | rad_vorne | 2 | |
 | reifen_tpu | (3) | nur falls ihr statt Fahrradschlauch TPU-Reifen wollt: in der .scad `belag = "tpu"` setzen und Räder neu exportieren |
-| grundplatte_hinten / _vorne | je 1 | 220 × 120 mm, Druckbett ≥ 220 mm (sonst diagonal legen) |
+| grundplatte_hinten / _vorne | je 1 | 220 × 200 mm, Druckbett ≥ 220 × 200 mm |
 | gabel_links (Sattelseite) / gabel_rechts | je 1 | |
 | achsbock_vorne | 2 | zweites Teil im Slicer spiegeln |
 | motorhalter | 1 | |
@@ -33,7 +33,8 @@ Gesamtansicht: `part = "assembly"`. Einzelteil: z. B. `part = "pleuel"` setzen u
 | pleuel | 1 | Lager von unten einpressen |
 | hall_arm | 1 | Hallsensor-Halter am Motorhalter, auf der Seite liegend drucken |
 | distanz_lang / distanz_kurz | je 1 | alternativ M8-Unterlegscheiben |
-| elektronik_traeger, akku_wanne, hallsensor_halter | je 1 | |
+| elektronik_traeger, hallsensor_halter | je 1 | |
+| makita_wanne_links / _rechts | je 1 | für 2× Makita 18 V neben der Hinterachse, Lochbild unterschiedlich |
 
 Alle Teile sind so ausgerichtet, dass sie ohne Stützmaterial druckbar sind.
 
@@ -53,7 +54,7 @@ Alle Teile sind so ausgerichtet, dass sie ohne Stützmaterial druckbar sind.
 - 1× Neodym-Magnet 5×2 mm, in die Tasche an der Stirnseite des Exzenters kleben (Polung: A3144 schaltet auf Südpol)
 - 4× M3×8 mit flachem Kopf (DIN 7984) für den NEMA17 – die Köpfe sitzen in Senkungen, damit das Pleuel frei läuft
 - 2× M3×12 + Muttern für den Hallsensor-Arm
-- Schrittmotortreiber (z. B. TMC2209 oder DRV8825), ESP32-DevKit, Akku 3S oder 24-V-Versorgung
+- Schrittmotortreiber (TMC2209 bis 24 V, TMC5160T Pro für 36 V), ESP32-DevKit, 2× Makita 18 V + Akkuadapter
 
 ## Funktion des Pleuels
 
@@ -89,3 +90,10 @@ Zwischen Pleuel und Gelenkkopf sitzen zwei Muttern (Vorspannung der Feder, gekon
 Das Pleuel sollte in der Mittelstellung etwa senkrecht zum Hebel ziehen.
 
 ![Bremse mit Gelenkkopf](bilder/bremse_gelenkkopf.png)
+
+## Makita-Akkuwannen
+
+Zwei Wannen nehmen je einen Makita-18-V-Akku (ca. 115 × 76 × 65 mm) auf – links und rechts neben der Hinterachse, damit das Gewicht
+auf dem gebremsten Rad liegt. Dafür ist die Grundplatte jetzt 200 mm breit und die Gabelfüße sind schmaler.
+Die Akkus werden mit Klettband (Schlitze in den Wänden) gesichert; der Akkuadapter mit Kabel steckt oben auf der Schiene.
+Maße eures Akkus in `mak` prüfen (BL1830/BL1850 passen, kleine BL1820 sind niedriger).

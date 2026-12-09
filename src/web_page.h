@@ -79,6 +79,10 @@ a{color:var(--ac)}
  <div style="max-height:260px;overflow:auto"><table id="tb"></table></div>
 </div>
 
+<div class="card"><h2>Akku</h2><div class="kv" id="akku"></div>
+ <div class="row"><input id="vc" type="number" step="0.01" placeholder="gemessene Volt, z. B. 39.8" style="flex:1;width:auto;text-align:left">
+ <button class="sec" onclick="cmd('vcal '+$('vc').value)">Anzeige kalibrieren</button></div></div>
+
 <div class="card"><h2>Treiber</h2><div class="kv" id="drv"></div></div>
 </main>
 <script>
@@ -92,6 +96,7 @@ async function poll(){try{const s=await(await fetch('/api/status')).json();
  $('hz').textContent=s.hz.toFixed(2);$('soll').textContent=s.f.toFixed(1);$('pulses').textContent=s.pulses;
  $('hExz').className='dot'+(s.hallExz?' on':'');$('hRamp').className='dot'+(s.hallRamp?' on':'');
  if(!editing){$('f').value=s.f;$('a').value=s.a;$('t').value=s.t;$('i').value=s.i;}
+ $('akku').innerHTML=`<span>Spannung</span><span>${s.vbat>=8?s.vbat.toFixed(1)+' V':'–'}</span><span>Ladung (ca.)</span><span>${s.vpct>=0?s.vpct+' %':'–'}</span><span>Zustand</span><span style="color:${s.vlow||s.vwarn?'var(--er)':'var(--ok)'};font-weight:700">${s.vstate}</span>`;
  $('drv').innerHTML=`<span>UART</span><span>${s.uart?'OK':'FEHLER'}</span><span>Übertemperatur</span><span>${s.ot?'JA':'nein'}${s.otpw?' (Vorwarnung)':''}</span><span>Position</span><span>${s.pos}</span><span>Offset „offen“</span><span>${s.off}</span>`;
  if(s.logId!==lastLogId){lastLogId=s.logId;loadLog();}
 }catch(e){$('mode').textContent='keine Verbindung';}}

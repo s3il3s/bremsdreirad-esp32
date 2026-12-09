@@ -1,0 +1,270 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verkabelung TMC5160</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sachlicher Werkstatt-Schaltplan, wie ein laminiertes Verdrahtungsblatt neben dem Lötkolben
+   IDEA: Bauteil-Schaltplan mit farbcodierten Leitungen, Farbe = Spannung/Funktion
+   PICTURE: das Verdrahtungsschema selbst, groß, oben
+   COLOUR and TYPE: weißes Blatt, Leitungsfarben tragen die Bedeutung; Schibsted Grotesk
+   LAYOUT: Titel, Schema (auf dem Handy waagerecht scrollbar), Legende, Warnungen, Verbindungslisten */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14171c);--ink:light-dark(#16191f,#e9ecef);--mu:light-dark(#6b7280,#9aa3ad);--gnd:light-dark(#1f2328,#dee2e6);--line:light-dark(#e6e8eb,#2a2f37);--warn:light-dark(#fff4e0,#3a2a10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,48px) max(4vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(30px,4.5vw,46px);line-height:1.05;margin:0 0 8px;font-weight:800;text-wrap:balance}
+.lead{color:var(--mu);margin:0 0 18px;max-width:70ch}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;padding:12px}
+.scroll svg{display:block;width:100%;min-width:880px;height:auto}
+.hint{font-size:13px;color:var(--mu);margin:6px 2px 0}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 0;padding:0;list-style:none;font-size:14px}
+.legend li{display:flex;align-items:center;gap:8px}.legend i{width:28px;height:4px;border-radius:2px;display:inline-block}
+.warn{background:var(--warn);border-radius:14px;padding:16px 20px;margin:22px 0}
+.warn h2{margin:0 0 6px;font-size:18px}.warn ul{margin:0;padding-left:20px}.warn li{margin:3px 0}
+h3{font-size:20px;margin:28px 0 8px}
+table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;color:var(--mu);font-weight:600;font-size:13px;padding:6px 8px;border-bottom:2px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{white-space:nowrap}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mu);font-size:13px}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<main class="band">
+<h1>Verkabelung mit TMC5160T Pro und 2× Makita 18 V</h1>
+<p class="lead">BTT TMC5160T Pro über SPI, zwei Makita-Akkus in Reihe (36 V), LM2596HV und ein Spannungsteiler, über den die Firmware die Akkus vor Tiefentladung schützt. Gegenüber dem TMC2209 entfallen UART und der 1-kΩ-Widerstand.</p>
+<figure style="margin:0"><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1130 840" role="img" aria-label="Verdrahtungsschema mit BTT TMC5160T Pro über SPI, 36-V-Akku 10S3P, LM2596HV, ESP32, NEMA17 und zwei Hallsensoren" font-family="inherit">
+<rect x="900" y="34" width="190" height="40" rx="8" fill="#0b7285"/>
+<text x="995" y="59" font-size="13" text-anchor="middle" font-weight="700" fill="#fff">Makita 18 V (1)</text>
+<rect x="900" y="78" width="190" height="40" rx="8" fill="#0b7285"/>
+<text x="995" y="103" font-size="13" text-anchor="middle" font-weight="700" fill="#fff">Makita 18 V (2)</text>
+<circle cx="900" cy="58" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="910" y="52" font-size="13" text-anchor="start" font-weight="700" fill="#fff">+</text>
+<circle cx="900" cy="92" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="910" y="108" font-size="13" text-anchor="start" font-weight="700" fill="#fff">−</text>
+<circle cx="1090" cy="58" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="1080" y="52" font-size="13" text-anchor="end" font-weight="700" fill="#fff">−</text>
+<circle cx="1090" cy="92" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="1080" y="108" font-size="13" text-anchor="end" font-weight="700" fill="#fff">+</text>
+<polyline points="1090,58 1108,58 1108,92 1090,92" fill="none" stroke="#e03131" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/>
+<text x="1104" y="140" font-size="11" text-anchor="end" font-weight="700" fill="currentColor">in Reihe = 36 V (42 V voll)</text>
+<polyline points="900,58 884,58" fill="none" stroke="#e03131" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="852" y="51" width="32" height="14" rx="3" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<line x1="856" y1="58" x2="880" y2="58" stroke="currentColor" stroke-width="1.4"/>
+<text x="868" y="44" font-size="11.5" text-anchor="middle" font-weight="700" fill="currentColor">3 A</text>
+<polyline points="852,58 834,58" fill="none" stroke="#e03131" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="830" cy="58" r="3.5" fill="currentColor"/><circle cx="794" cy="58" r="3.5" fill="currentColor"/>
+<line x1="830" y1="58" x2="798" y2="42" stroke="currentColor" stroke-width="2.4"/>
+<text x="812" y="30" font-size="11.5" text-anchor="middle" font-weight="600" fill="currentColor">Schalter</text>
+<polyline points="794,58 420,58" fill="none" stroke="#e03131" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="900,92 420,92" fill="none" stroke="var(--gnd)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="640" y="50" font-size="11.5" text-anchor="middle" font-weight="600" fill="#e03131">Akku + 36 V (nach Sicherung und Schalter)</text>
+<text x="600" y="108" font-size="11.5" text-anchor="middle" font-weight="600" fill="currentColor">GND</text>
+<rect x="280" y="30" width="140" height="104" rx="10" fill="#e8590c"/>
+<text x="350.0" y="54" font-size="15" text-anchor="middle" font-weight="700" fill="#fff">LM2596HV</text>
+<text x="350.0" y="71" font-size="11.5" text-anchor="middle" font-weight="400" fill="#fff">Step-down</text>
+<text x="350" y="124" font-size="11" text-anchor="middle" font-weight="600" fill="#fff">auf 5,0 V einstellen!</text>
+<circle cx="420" cy="58" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<circle cx="420" cy="92" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<circle cx="280" cy="58" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<circle cx="280" cy="92" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="412" y="76" font-size="10.5" text-anchor="end" font-weight="600" fill="#fff">IN</text>
+<text x="288" y="76" font-size="10.5" text-anchor="start" font-weight="600" fill="#fff">OUT</text>
+<rect x="60" y="140" width="160" height="560" rx="10" fill="#1b263b"/>
+<text x="140.0" y="164" font-size="15" text-anchor="middle" font-weight="700" fill="#fff">ESP32</text>
+<text x="140.0" y="181" font-size="11.5" text-anchor="middle" font-weight="400" fill="#fff">DevKit V1</text>
+<circle cx="220" cy="200" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="210" y="204" font-size="12" text-anchor="end" font-weight="600" fill="#fff">VIN (5 V)</text>
+<circle cx="220" cy="232" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="210" y="236" font-size="12" text-anchor="end" font-weight="600" fill="#fff">GND</text>
+<circle cx="220" cy="266" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="210" y="270" font-size="12" text-anchor="end" font-weight="600" fill="#fff">GPIO 34 (ADC)</text>
+<circle cx="220" cy="300" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="210" y="304" font-size="12" text-anchor="end" font-weight="600" fill="#fff">GPIO 27</text>
+<circle cx="220" cy="330" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="210" y="334" font-size="12" text-anchor="end" font-weight="600" fill="#fff">GPIO 23 (MOSI)</text>
+<circle cx="220" cy="360" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="210" y="364" font-size="12" text-anchor="end" font-weight="600" fill="#fff">GPIO 18 (SCK)</text>
+<circle cx="220" cy="390" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="210" y="394" font-size="12" text-anchor="end" font-weight="600" fill="#fff">GPIO 5 (CS)</text>
+<circle cx="220" cy="420" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="210" y="424" font-size="12" text-anchor="end" font-weight="600" fill="#fff">GPIO 19 (MISO)</text>
+<circle cx="220" cy="480" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="210" y="484" font-size="12" text-anchor="end" font-weight="600" fill="#fff">GPIO 25</text>
+<circle cx="220" cy="510" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="210" y="514" font-size="12" text-anchor="end" font-weight="600" fill="#fff">GPIO 26</text>
+<circle cx="220" cy="566" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="210" y="570" font-size="12" text-anchor="end" font-weight="600" fill="#fff">GPIO 32</text>
+<circle cx="220" cy="606" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="210" y="610" font-size="12" text-anchor="end" font-weight="600" fill="#fff">GPIO 33</text>
+<circle cx="220" cy="646" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="210" y="650" font-size="12" text-anchor="end" font-weight="600" fill="#fff">3V3</text>
+<circle cx="220" cy="676" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="210" y="680" font-size="12" text-anchor="end" font-weight="600" fill="#fff">GND</text>
+<polyline points="280,58 240,58 240,200 220,200" fill="none" stroke="#f08c00" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="58" r="4.5" fill="#f08c00"/>
+<polyline points="280,92 260,92 260,232 220,232" fill="none" stroke="var(--gnd)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="240,58 30,58 30,770 640,770" fill="none" stroke="#f08c00" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="36" y="420" font-size="12" text-anchor="start" font-weight="700" fill="#f08c00">5 V</text>
+<rect x="520" y="262" width="180" height="290" rx="10" fill="#5c940d"/>
+<text x="610.0" y="286" font-size="15" text-anchor="middle" font-weight="700" fill="#fff">TMC5160T Pro</text>
+<circle cx="520" cy="300" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="530" y="304" font-size="12" text-anchor="start" font-weight="600" fill="#fff">EN</text>
+<circle cx="520" cy="330" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="530" y="334" font-size="12" text-anchor="start" font-weight="600" fill="#fff">SDI</text>
+<circle cx="520" cy="360" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="530" y="364" font-size="12" text-anchor="start" font-weight="600" fill="#fff">SCK</text>
+<circle cx="520" cy="390" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="530" y="394" font-size="12" text-anchor="start" font-weight="600" fill="#fff">CSN</text>
+<circle cx="520" cy="420" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="530" y="424" font-size="12" text-anchor="start" font-weight="600" fill="#fff">SDO</text>
+<circle cx="520" cy="450" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="530" y="454" font-size="12" text-anchor="start" font-weight="600" fill="#fff">CLK</text>
+<circle cx="520" cy="480" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="530" y="484" font-size="12" text-anchor="start" font-weight="600" fill="#fff">STEP</text>
+<circle cx="520" cy="510" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="530" y="514" font-size="12" text-anchor="start" font-weight="600" fill="#fff">DIR</text>
+<circle cx="700" cy="300" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="690" y="304" font-size="12" text-anchor="end" font-weight="600" fill="#fff">VM</text>
+<circle cx="700" cy="330" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="690" y="334" font-size="12" text-anchor="end" font-weight="600" fill="#fff">GND</text>
+<circle cx="700" cy="360" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="690" y="364" font-size="12" text-anchor="end" font-weight="600" fill="#fff">A2</text>
+<circle cx="700" cy="390" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="690" y="394" font-size="12" text-anchor="end" font-weight="600" fill="#fff">A1</text>
+<circle cx="700" cy="420" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="690" y="424" font-size="12" text-anchor="end" font-weight="600" fill="#fff">B2</text>
+<circle cx="700" cy="450" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="690" y="454" font-size="12" text-anchor="end" font-weight="600" fill="#fff">B1</text>
+<circle cx="700" cy="480" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="690" y="484" font-size="12" text-anchor="end" font-weight="600" fill="#fff">VIO</text>
+<circle cx="700" cy="510" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="690" y="514" font-size="12" text-anchor="end" font-weight="600" fill="#fff">GND</text>
+<polyline points="220,300 520,300" fill="none" stroke="#1971c2" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="300" y="294" font-size="11" text-anchor="middle" font-weight="600" fill="#1971c2">EN</text>
+<polyline points="220,330 520,330" fill="none" stroke="#0c8599" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="300" y="324" font-size="11" text-anchor="middle" font-weight="600" fill="#0c8599">MOSI → SDI</text>
+<polyline points="220,360 520,360" fill="none" stroke="#0c8599" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="300" y="354" font-size="11" text-anchor="middle" font-weight="600" fill="#0c8599">SCK</text>
+<polyline points="220,390 520,390" fill="none" stroke="#0c8599" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="300" y="384" font-size="11" text-anchor="middle" font-weight="600" fill="#0c8599">CS</text>
+<polyline points="220,420 520,420" fill="none" stroke="#0c8599" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="300" y="414" font-size="11" text-anchor="middle" font-weight="600" fill="#0c8599">SDO → MISO</text>
+<polyline points="220,480 520,480" fill="none" stroke="#1971c2" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="300" y="474" font-size="11" text-anchor="middle" font-weight="600" fill="#1971c2">STEP</text>
+<polyline points="220,510 520,510" fill="none" stroke="#1971c2" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="300" y="504" font-size="11" text-anchor="middle" font-weight="600" fill="#1971c2">DIR</text>
+<circle cx="440" cy="300" r="4.5" fill="#1971c2"/>
+<polyline points="440,300 440,255.0" fill="none" stroke="#1971c2" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="440,295.0 440,250" fill="none" stroke="#1971c2" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="432" y="255.0" width="16" height="40" rx="3" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="453" y="279.0" font-size="11.5" text-anchor="start" font-weight="600" fill="currentColor"></text>
+<text x="456" y="268" font-size="11" text-anchor="start" font-weight="700" fill="currentColor">10 kΩ</text>
+<text x="440" y="242" font-size="11.5" text-anchor="middle" font-weight="700" fill="#9c36b5">3V3</text>
+<polyline points="520,450 495,450 495,460" fill="none" stroke="var(--gnd)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="477" y1="462" x2="513" y2="462" stroke="currentColor" stroke-width="2"/>
+<line x1="484" y1="467" x2="506" y2="467" stroke="currentColor" stroke-width="2"/>
+<line x1="490" y1="472" x2="500" y2="472" stroke="currentColor" stroke-width="2"/>
+<text x="470" y="446" font-size="10.5" text-anchor="end" font-weight="600" fill="var(--mu)">CLK → GND</text>
+<circle cx="750" cy="160" r="4.5" fill="#e03131"/>
+<polyline points="600,160 655.0,160" fill="none" stroke="#e03131" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="695.0,160 750,160" fill="none" stroke="#e03131" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="655.0" y="152" width="40" height="16" rx="3" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="675.0" y="147" font-size="11.5" text-anchor="middle" font-weight="600" fill="currentColor">120 kΩ</text>
+<circle cx="600" cy="160" r="4.5" fill="#1971c2"/>
+<polyline points="600,160 600,173.0" fill="none" stroke="var(--gnd)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="600,213.0 600,226" fill="none" stroke="var(--gnd)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="592" y="173.0" width="16" height="40" rx="3" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="613" y="197.0" font-size="11.5" text-anchor="start" font-weight="600" fill="currentColor"></text>
+<text x="612" y="196" font-size="11" text-anchor="start" font-weight="700" fill="currentColor">8,2 kΩ</text>
+<text x="612" y="212" font-size="10.5" text-anchor="start" font-weight="600" fill="var(--mu)">+ 100 nF</text>
+<line x1="582" y1="228" x2="618" y2="228" stroke="currentColor" stroke-width="2"/>
+<line x1="589" y1="233" x2="611" y2="233" stroke="currentColor" stroke-width="2"/>
+<line x1="595" y1="238" x2="605" y2="238" stroke="currentColor" stroke-width="2"/>
+<polyline points="600,160 400,160 400,266 220,266" fill="none" stroke="#1971c2" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="408" y="154" font-size="11" text-anchor="start" font-weight="600" fill="#1971c2">Akku-Messung</text>
+<polyline points="700,300 750,300 750,58" fill="none" stroke="#e03131" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="750" cy="58" r="4.5" fill="#e03131"/>
+<polyline points="700,330 800,330 800,92" fill="none" stroke="var(--gnd)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="800" cy="92" r="4.5" fill="var(--gnd)"/>
+<polyline points="750,200 768,200" fill="none" stroke="#e03131" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="782,200 800,200" fill="none" stroke="var(--gnd)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="750" cy="200" r="4.5" fill="#e03131"/>
+<circle cx="800" cy="200" r="4.5" fill="var(--gnd)"/>
+<line x1="768" y1="186" x2="768" y2="214" stroke="currentColor" stroke-width="2.4"/>
+<path d="M786 186 Q778 200 786 214" fill="none" stroke="currentColor" stroke-width="2.4"/>
+<text x="812" y="196" font-size="11.5" text-anchor="start" font-weight="700" fill="currentColor">Elko 100–470 µF</text>
+<text x="812" y="212" font-size="10.5" text-anchor="start" font-weight="400" fill="var(--mu)">63 V, Plus an VM</text>
+<rect x="900" y="320" width="190" height="160" rx="10" fill="#495057"/>
+<text x="995.0" y="344" font-size="15" text-anchor="middle" font-weight="700" fill="#fff">NEMA17</text>
+<polyline points="700,360 900,360" fill="none" stroke="#7048e8" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="900" cy="360" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="910" y="364" font-size="12" text-anchor="start" font-weight="600" fill="#fff">A−</text>
+<polyline points="700,390 900,390" fill="none" stroke="#7048e8" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="900" cy="390" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="910" y="394" font-size="12" text-anchor="start" font-weight="600" fill="#fff">A+</text>
+<polyline points="700,420 900,420" fill="none" stroke="#d6336c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="900" cy="420" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="910" y="424" font-size="12" text-anchor="start" font-weight="600" fill="#fff">B−</text>
+<polyline points="700,450 900,450" fill="none" stroke="#d6336c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="900" cy="450" r="4" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="910" y="454" font-size="12" text-anchor="start" font-weight="600" fill="#fff">B+</text>
+<text x="800" y="352" font-size="11.5" text-anchor="middle" font-weight="700" fill="#7048e8">Spule A</text>
+<text x="800" y="468" font-size="11.5" text-anchor="middle" font-weight="700" fill="#d6336c">Spule B</text>
+<polyline points="220,646 720,646 720,480 700,480" fill="none" stroke="#9c36b5" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="700,510 735,510 735,676 220,676" fill="none" stroke="var(--gnd)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="620" y="640" font-size="11.5" text-anchor="middle" font-weight="700" fill="#9c36b5">3,3 V</text>
+<text x="620" y="692" font-size="11.5" text-anchor="middle" font-weight="700" fill="currentColor">GND</text>
+<polyline points="220,566 380,566 380,708" fill="none" stroke="#2f9e44" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="220,606 300,606 300,708" fill="none" stroke="#2f9e44" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="300" y="718" width="60" height="30" rx="5" fill="#2b2b2b"/>
+<text x="330" y="738" font-size="11.5" text-anchor="middle" font-weight="700" fill="#fff">A3144</text>
+<text x="368" y="738" font-size="12.5" text-anchor="start" font-weight="700" fill="currentColor"></text>
+<polyline points="312,748 312,770" fill="none" stroke="#f08c00" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="312" cy="770" r="4.5" fill="#f08c00"/>
+<polyline points="330,748 330,800" fill="none" stroke="var(--gnd)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="330" cy="800" r="4.5" fill="var(--gnd)"/>
+<polyline points="348,718 348,708 300,708" fill="none" stroke="#2f9e44" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="440" y="718" width="60" height="30" rx="5" fill="#2b2b2b"/>
+<text x="470" y="738" font-size="11.5" text-anchor="middle" font-weight="700" fill="#fff">A3144</text>
+<text x="508" y="738" font-size="12.5" text-anchor="start" font-weight="700" fill="currentColor"></text>
+<polyline points="452,748 452,770" fill="none" stroke="#f08c00" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="452" cy="770" r="4.5" fill="#f08c00"/>
+<polyline points="470,748 470,800" fill="none" stroke="var(--gnd)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="470" cy="800" r="4.5" fill="var(--gnd)"/>
+<polyline points="488,718 488,708 380,708" fill="none" stroke="#2f9e44" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="258" y="742" font-size="12" text-anchor="end" font-weight="700" fill="currentColor">Rampe</text>
+<text x="540" y="738" font-size="12" text-anchor="start" font-weight="700" fill="currentColor">Exzenter</text>
+<circle cx="380" cy="566" r="4.5" fill="#2f9e44"/>
+<circle cx="300" cy="606" r="4.5" fill="#2f9e44"/>
+<polyline points="350,566 350,586.0" fill="none" stroke="#2f9e44" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="350,626.0 350,646" fill="none" stroke="#2f9e44" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="342" y="586.0" width="16" height="40" rx="3" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="363" y="610.0" font-size="11.5" text-anchor="start" font-weight="600" fill="currentColor"></text>
+<circle cx="350" cy="566" r="4.5" fill="#2f9e44"/>
+<circle cx="350" cy="646" r="4.5" fill="#9c36b5"/>
+<polyline points="270,606 270,606.0" fill="none" stroke="#2f9e44" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="270,646.0 270,646" fill="none" stroke="#2f9e44" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="262" y="606.0" width="16" height="40" rx="3" fill="var(--bg)" stroke="currentColor" stroke-width="1.6"/>
+<text x="283" y="630.0" font-size="11.5" text-anchor="start" font-weight="600" fill="currentColor"></text>
+<circle cx="270" cy="606" r="4.5" fill="#2f9e44"/>
+<circle cx="270" cy="646" r="4.5" fill="#9c36b5"/>
+<text x="336" y="610" font-size="11" text-anchor="end" font-weight="700" fill="currentColor">10k</text>
+<text x="256" y="632" font-size="11" text-anchor="end" font-weight="700" fill="currentColor">10k</text>
+<polyline points="735,676 760,676 760,800 300,800" fill="none" stroke="var(--gnd)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="735" cy="676" r="4.5" fill="var(--gnd)"/>
+<text x="560" y="818" font-size="11.5" text-anchor="middle" font-weight="700" fill="currentColor">GND</text>
+<text x="560" y="788" font-size="11.5" text-anchor="middle" font-weight="700" fill="#f08c00">5 V</text>
+</svg></div>
+<figcaption class="hint">Punkt = Verbindung, Kreuzung ohne Punkt = keine Verbindung. Auf dem Handy waagerecht wischen oder zoomen.</figcaption></figure>
+<ul class="legend">
+<li><i style="background:#e03131"></i>Akku + (30–42 V)</li><li><i style="background:#f08c00"></i>5 V</li><li><i style="background:#9c36b5"></i>3,3 V</li>
+<li><i style="background:var(--gnd)"></i>GND</li><li><i style="background:#1971c2"></i>STEP / DIR / EN / Messung</li><li><i style="background:#0c8599"></i>SPI</li>
+<li><i style="background:#2f9e44"></i>Hallsensoren</li><li><i style="background:#7048e8"></i>Spule A</li><li><i style="background:#d6336c"></i>Spule B</li></ul>
+<section class="warn"><h2>Wichtig</h2><ul>
+<li><b>Tiefentladung:</b> Makita-Akkus schalten ohne Werkzeug nicht selbst ab. Die Firmware sperrt den Motor unter 31 V – trotzdem nach dem Versuch immer den <b>Hauptschalter ausschalten</b>, der Step-down zieht auch im Leerlauf Strom.</li>
+<li><b>Akkuanzeige kalibrieren:</b> einmal die Akkuspannung mit dem Multimeter messen und auf der WLAN-Seite eintragen.</li>
+<li><b>Gleiche Akkus</b> verwenden (gleiche Kapazität und Ladung), geladen wird jeder einzeln im Makita-Ladegerät.</li>
+<li><b>Entfällt gegenüber dem TMC2209:</b> 1-kΩ-Widerstand, UART an GPIO 16/17 und die Brücken MS1/MS2 nach GND.</li>
+<li><b>Nie den TMC2209 an 36 V</b> anschließen – er verträgt nur etwa 28 V. Die Firmware für den TMC5160 (SPI, 0,075 Ω) folgt, sobald der Treiber da ist.</li>
+<li>Pinbelegung am Aufdruck des Moduls prüfen; Treiber nie unter Spannung ein- oder ausstecken.</li>
+</ul></section>
+<h3>Stromversorgung (2× Makita 18 V in Reihe)</h3><table class="stack"><thead><tr><th>Von</th><th>Nach</th><th>Hinweis</th></tr></thead><tbody><tr><td><b>Akku 1 (−)</b></td><td>Akku 2 (+)</td><td>Reihenschaltung: zusammen 36 V, voll 42 V, leer ca. 30 V</td></tr><tr><td><b>Akku 1 (+)</b></td><td>Sicherung 3 A → Schalter → TMC5160 VM und LM2596HV IN</td><td>Sicherung direkt am Akku – die Akkus liefern bei Kurzschluss über 100 A</td></tr><tr><td><b>Akku 2 (−)</b></td><td>GND: TMC5160 GND (neben VM), LM2596HV IN−</td><td></td></tr><tr><td><b>LM2596HV OUT+</b></td><td>ESP32 VIN, VCC beider A3144</td><td><b>Vorher ohne Last auf 5,0 V einstellen</b></td></tr><tr><td><b>LM2596HV OUT−</b></td><td>ESP32 GND</td><td>gemeinsame Masse</td></tr><tr><td><b>Elko 100–470 µF / 63 V</b></td><td>zwischen VM (+) und GND (−)</td><td>direkt am Treiber, Polung beachten</td></tr></tbody></table><h3>Akku-Messung (Unterspannungsschutz)</h3><table class="stack"><thead><tr><th>Von</th><th>Nach</th><th>Hinweis</th></tr></thead><tbody><tr><td><b>Akku + (nach Schalter)</b></td><td>120 kΩ → GPIO 34</td><td>Mess-Spannung bei 42 V ca. 2,7 V</td></tr><tr><td><b>GPIO 34</b></td><td>8,2 kΩ → GND, parallel 100 nF</td><td>100 nF glättet die Messung</td></tr><tr><td><b>Firmware</b></td><td>sperrt den Motor unter 31 V</td><td>frei erst wieder über 33,5 V · Anzeige und Kalibrierung auf der WLAN-Seite</td></tr></tbody></table><h3>ESP32 → TMC5160T Pro (SPI)</h3><table class="stack"><thead><tr><th>Von</th><th>Nach</th><th>Hinweis</th></tr></thead><tbody><tr><td><b>GPIO 27</b></td><td>EN</td><td>LOW = Treiber an · <b>10 kΩ nach 3V3</b> (Treiber aus, solange der ESP32 startet)</td></tr><tr><td><b>GPIO 23 (MOSI)</b></td><td>SDI</td><td></td></tr><tr><td><b>GPIO 18 (SCK)</b></td><td>SCK</td><td></td></tr><tr><td><b>GPIO 5 (CS)</b></td><td>CSN</td><td></td></tr><tr><td><b>GPIO 19 (MISO)</b></td><td>SDO</td><td></td></tr><tr><td><b>GPIO 25</b></td><td>STEP</td><td>wie bisher</td></tr><tr><td><b>GPIO 26</b></td><td>DIR</td><td>wie bisher</td></tr><tr><td><b>3V3</b></td><td>VIO</td><td>Logikversorgung</td></tr><tr><td><b>GND</b></td><td>GND (neben VIO)</td><td></td></tr><tr><td><b>–</b></td><td>CLK → GND</td><td>interner Takt</td></tr></tbody></table><h3>TMC5160T Pro → NEMA17</h3><table class="stack"><thead><tr><th>Von</th><th>Nach</th><th>Hinweis</th></tr></thead><tbody><tr><td><b>A1 / A2</b></td><td>Spule A</td><td>Spulenpaar mit Multimeter suchen (ca. 1–3 Ω)</td></tr><tr><td><b>B1 / B2</b></td><td>Spule B</td><td>dreht er falsch herum: ein Spulenpaar tauschen oder DIR im Code</td></tr></tbody></table><h3>Hallsensoren A3144</h3><table class="stack"><thead><tr><th>Von</th><th>Nach</th><th>Hinweis</th></tr></thead><tbody><tr><td><b>VCC / GND</b></td><td>5 V / GND</td><td></td></tr><tr><td><b>OUT Exzenter</b></td><td>GPIO 32 + 10 kΩ nach 3V3</td><td>im Motortest-Programm liest GPIO 33 den Exzenter – dort anschließen, solange ihr den Motortest nutzt</td></tr><tr><td><b>OUT Rampenende</b></td><td>GPIO 33 + 10 kΩ nach 3V3</td><td></td></tr></tbody></table>
+</main></body></html>
