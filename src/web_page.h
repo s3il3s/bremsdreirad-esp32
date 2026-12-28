@@ -97,7 +97,7 @@ async function poll(){try{const s=await(await fetch('/api/status')).json();
  $('hExz').className='dot'+(s.hallExz?' on':'');$('hRamp').className='dot'+(s.hallRamp?' on':'');
  if(!editing){$('f').value=s.f;$('a').value=s.a;$('t').value=s.t;$('i').value=s.i;}
  $('akku').innerHTML=`<span>Spannung</span><span>${s.vbat>=8?s.vbat.toFixed(1)+' V':'–'}</span><span>Ladung (ca.)</span><span>${s.vpct>=0?s.vpct+' %':'–'}</span><span>Zustand</span><span style="color:${s.vlow||s.vwarn?'var(--er)':'var(--ok)'};font-weight:700">${s.vstate}</span>`;
- $('drv').innerHTML=`<span>UART</span><span>${s.uart?'OK':'FEHLER'}</span><span>Übertemperatur</span><span>${s.ot?'JA':'nein'}${s.otpw?' (Vorwarnung)':''}</span><span>Position</span><span>${s.pos}</span><span>Offset „offen“</span><span>${s.off}</span>`;
+ $('drv').innerHTML=`<span>SPI (TMC5160)</span><span>${s.uart?'OK':'FEHLER – 48 V an VM?'}</span><span>Übertemperatur</span><span>${s.ot?'JA':'nein'}${s.otpw?' (Vorwarnung)':''}</span><span>Position</span><span>${s.pos}</span><span>Offset „offen“</span><span>${s.off}</span>`;
  if(s.logId!==lastLogId){lastLogId=s.logId;loadLog();}
 }catch(e){$('mode').textContent='keine Verbindung';}}
 async function loadLog(){const L=await(await fetch('/api/log')).json();const tb=$('tb');

@@ -1,13 +1,14 @@
 #pragma once
 /*
- * Akkuueberwachung fuer 2x Makita 18 V in Reihe (10S, 36 V nominal, 42 V voll)
+ * Akkuueberwachung fuer 1x Makita 18 V (5S, 18 V nominal, 21 V voll)
+ * (fuer 2x in Reihe: V_FULL 41.5, V_EMPTY 30, V_WARN 33, V_CUTOFF 31, V_RELEASE 33.5)
  *
  * Spannungsteiler:  Akku+ (nach Schalter) -- 120 kOhm --+-- GPIO 34
  *                                                       |
  *                                            8,2 kOhm  + 100 nF parallel
  *                                                       |
  *                                                      GND
- * 42 V ergeben ca. 2,7 V am ADC. GPIO 34 gehoert zu ADC1 und funktioniert auch bei aktivem WLAN.
+ * 21 V ergeben ca. 1,34 V am ADC (max. messbar ca. 48 V). GPIO 34 gehoert zu ADC1 und funktioniert auch bei aktivem WLAN.
  *
  * Makita-Akkus schalten ohne Werkzeug bei Unterspannung nicht selbst ab. Deshalb sperrt die
  * Firmware den Motor unter V_CUTOFF (3,1 V pro Zelle) und gibt ihn erst ueber V_RELEASE wieder frei.
@@ -25,11 +26,11 @@ constexpr bool     MESSUNG    = true;
 constexpr int      PIN        = 34;
 constexpr float    R1         = 120000.0f;
 constexpr float    R2         = 8200.0f;
-constexpr float    V_FULL     = 41.5f;
-constexpr float    V_EMPTY    = 30.0f;
-constexpr float    V_WARN     = 33.0f;   // 3,3 V/Zelle: Warnung
-constexpr float    V_CUTOFF   = 31.0f;   // 3,1 V/Zelle: Motor sperren
-constexpr float    V_RELEASE  = 33.5f;   // erst darueber wieder freigeben
+constexpr float    V_FULL     = 20.8f;
+constexpr float    V_EMPTY    = 15.0f;
+constexpr float    V_WARN     = 16.5f;   // 3,3 V/Zelle: Warnung
+constexpr float    V_CUTOFF   = 15.5f;   // 3,1 V/Zelle: Motor sperren
+constexpr float    V_RELEASE  = 17.0f;   // erst darueber wieder freigeben
 constexpr float    V_NONE     = 8.0f;    // darunter: kein Akku angeschlossen
 constexpr uint32_t CUTOFF_MS  = 2000;    // so lange muss die Spannung zu tief sein
 

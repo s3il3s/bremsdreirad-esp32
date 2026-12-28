@@ -59,7 +59,8 @@ Drehmoment bei 20 Hz. Die Akkus liegen in zwei Wannen links und rechts direkt ne
 - **Sicherung 3 A direkt am Akku**, dann der Hauptschalter – die Akkus liefern bei Kurzschluss über 100 A.
 - Akku 1 (−) an Akku 2 (+); Akku 1 (+) ist 36 V, Akku 2 (−) ist GND. Beide Akkus gleich (Kapazität, Ladung), einzeln laden.
 
-> Die Firmware steuert derzeit noch den **TMC2209** über UART an. Die SPI-Umstellung für den TMC5160 folgt, sobald der Treiber da ist.
+> **Firmware-Stand:** Die Firmware steuert den **TMC5160T Pro über SPI** an (Pins in `src/treiber.h`, R_sense 0,075 Ω) und ist auf **1× Makita 18 V + Step-up auf 48 V** eingestellt (`src/akku.h`: Warnung 16,5 V, Sperre unter 15,5 V, frei ab 17 V). Für 2× Makita in Reihe stehen die alten Grenzwerte als Kommentar in `akku.h`. Der TMC2209 wird von der Firmware nicht mehr unterstützt.
+> Ohne 48 V an VM antwortet der Treiber nicht über SPI (Status „FEHLER“). Fällt VM aus, zum Beispiel beim Akkuwechsel, schreibt die Firmware die Treibereinstellungen automatisch neu.
 
 #### Akku-Überwachung (optional)
 
