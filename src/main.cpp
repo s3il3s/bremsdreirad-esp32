@@ -1,5 +1,6 @@
 /*
- * Bremsdreirad – ESP32 + TMC2209 + NEMA17, mit WLAN-Bedienoberflaeche
+ * Bremsdreirad – ESP32 + BTT TMC5160T Pro (SPI) + NEMA17, mit WLAN-Bedienoberflaeche
+ *  - Versorgung: 1x Makita 18 V, Step-up auf 48 V fuer den Treiber (siehe treiber.h / akku.h)
  *
  *  - ESP32 oeffnet ein eigenes WLAN (kein Router noetig):
  *      Name: Bremsdreirad   Passwort: physik123   ->  im Browser http://192.168.4.1
@@ -18,6 +19,7 @@
 #include <Preferences.h>
 #include "web_page.h"
 #include "akku.h"
+#include "treiber.h"
 
 // ---------------- WLAN ----------------
 const char *AP_SSID = "Bremsdreirad";
@@ -27,19 +29,15 @@ const char *AP_PASS = "physik123";      // mind. 8 Zeichen
 constexpr int PIN_STEP      = 25;
 constexpr int PIN_DIR       = 26;
 constexpr int PIN_EN        = 27;   // LOW = Treiber an
-constexpr int PIN_UART_RX   = 16;   // direkt an PDN_UART
-constexpr int PIN_UART_TX   = 17;   // ueber 1 kOhm an PDN_UART
+// SPI zum TMC5160: GPIO 23/19/18/5, siehe treiber.h
 constexpr int PIN_HALL_EXZ  = 32;   // Hallsensor am Exzenter (A3144 an 5 V, OUT mit 10k nach 3V3, LOW bei Magnet)
 constexpr int PIN_HALL_RAMP = 33;   // Hallsensor am Rampenende
 
 // ---------------- Treiber ----------------
-constexpr float    R_SENSE        = 0.11f; // BTT/FYSETC-Module: 0.11 Ohm
-constexpr uint8_t  DRIVER_ADDRESS = 0;     // MS1 + MS2 auf GND
 constexpr uint16_t MICROSTEPS     = 8;     // 1/8: 20 Hz = 32000 Schritte/s
 constexpr uint32_t STEPS_PER_REV  = 200UL * MICROSTEPS;
-constexpr uint16_t MAX_CURRENT_MA = 1400;  // Grenze fuer TMC2209-Module ohne Luefter
+constexpr uint16_t MAX_CURRENT_MA = 2000;  // TMC5160T Pro kann mehr, Grenze = typischer NEMA17-Nennstrom
 
-TMC2209Stepper driver(&Serial2, R_SENSE, DRIVER_ADDRESS);
 FastAccelStepperEngine engine;
 FastAccelStepper *stepper = nullptr;
 Preferences prefs;
@@ -90,8 +88,8 @@ LogEntry logBuf[LOG_MAX];
 size_t   logLen = 0;
 uint32_t lastSeenPulse = 0;
 
-// Treiberstatus (gecacht, UART nicht bei jeder Web-Abfrage)
-bool drvUart = false, drvOt = false, drvOtpw = false;
+// Treiberstatus (gecacht, SPI nicht bei jeder Web-Abfrage)
+bool drvOk = false, drvOt = false, drvOtpw = false;
 uint32_t drvCheckedMs = 0;
 
 // ---------------- Ausgabe an Serial + Web ----------------
@@ -145,30 +143,21 @@ void loadSettings() {
 }
 
 void setupDriver() {
-  driver.begin();
-  driver.toff(4);
-  driver.blank_time(24);
-  driver.I_scale_analog(false);   // Strom nur per UART, Poti egal
-  driver.pdn_disable(true);       // PDN_UART als UART benutzen
-  driver.mstep_reg_select(true);  // Mikroschritte aus dem Register
-  driver.rms_current(cfg.currentMa);
-  driver.microsteps(MICROSTEPS);
-  driver.en_spreadCycle(true);    // SpreadCycle: volles Drehmoment bei hoher Drehzahl
-  driver.pwm_autoscale(true);
+  treiberSetup(cfg.currentMa, MICROSTEPS, true);   // SpreadCycle: volles Drehmoment bei hoher Drehzahl
 }
 
 void checkDriver() {
-  drvUart = driver.test_connection() == 0;
-  if (drvUart) { drvOt = driver.ot(); drvOtpw = driver.otpw(); }
+  drvOk = treiberCheck();
+  if (drvOk) { drvOt = driver.ot(); drvOtpw = driver.otpw(); }
   drvCheckedMs = millis();
 }
 
 void printDriverStatus() {
   checkDriver();
-  out("UART-Verbindung: %s\n", drvUart ? "OK" : "FEHLER (Verkabelung PDN_UART / 1k pruefen)");
-  if (!drvUart) return;
+  out("SPI-Verbindung TMC5160: %s\n", drvOk ? "OK" : "FEHLER (48 V an VM? SPI-Kabel 23/19/18/5 pruefen)");
+  if (!drvOk) return;
   out("Strom: %u mA | Mikroschritte: %u | SpreadCycle: %s\n",
-      driver.rms_current(), driver.microsteps(), driver.en_spreadCycle() ? "an" : "aus");
+      driver.rms_current(), driver.microsteps(), treiberSpreadCycle() ? "an" : "aus");
   out("Uebertemperatur: %s | Vorwarnung: %s | Kurzschluss A/B: %d/%d | offene Spule A/B: %d/%d\n",
       drvOt ? "JA" : "nein", drvOtpw ? "JA" : "nein",
       driver.s2ga(), driver.s2gb(), driver.ola(), driver.olb());
@@ -275,7 +264,7 @@ void handleCommand(String line) {
   if (mode == Mode::ARMED && cmd != "status" && cmd != "log") { mode = Mode::IDLE; out("Scharf-Modus beendet.\n"); }
 
   if (akku::blocked() && (cmd == "run" || cmd == "arm" || cmd == "open" || cmd == "home" || cmd == "j" || cmd == "on")) {
-    out("Akku leer (%.1f V) - Motor gesperrt. Akkus laden.\n", akku::volts); return;
+    out("Akku leer (%.1f V) - Motor gesperrt. Akku laden oder tauschen.\n", akku::volts); return;
   }
   if (cmd == "vcal" && !isnan(val)) { out("%s\n", akku::calibrate(val).c_str()); return; }
   if (cmd == "help") printHelp();
@@ -284,7 +273,7 @@ void handleCommand(String line) {
   else if (cmd == "t" && !isnan(val)) { cfg.runTimeMs = (uint32_t)constrain(val, 100.0f, 60000.0f); saveSettings(); printSettings(); }
   else if (cmd == "i" && !isnan(val)) {
     cfg.currentMa = (uint16_t)constrain(val, 200.0f, (float)MAX_CURRENT_MA);
-    driver.rms_current(cfg.currentMa); saveSettings(); printSettings();
+    treiberStrom(cfg.currentMa); saveSettings(); printSettings();
   }
   else if (cmd == "open") {
     if (homed) { parkOpen(); out("Fahre auf Stellung 'offen' ...\n"); }
@@ -331,7 +320,7 @@ void webStatus() {
     modeName(), homed ? "true" : "false", cfg.freqHz, cfg.accelHzPerS, (unsigned long)cfg.runTimeMs,
     cfg.currentMa, (long)cfg.releaseOffset, (long)stepper->getCurrentPosition(),
     (unsigned long)exzPulseCount, liveHz(), digitalRead(PIN_HALL_EXZ) == LOW, digitalRead(PIN_HALL_RAMP) == LOW,
-    drvUart ? "true" : "false", drvOt ? "true" : "false", drvOtpw ? "true" : "false", (unsigned long)logId, akku::json());
+    drvOk ? "true" : "false", drvOt ? "true" : "false", drvOtpw ? "true" : "false", (unsigned long)logId, akku::json());
   server.send(200, "application/json", buf);
 }
 
@@ -381,7 +370,6 @@ void setup() {
   prefs.begin("brems", false);
   loadSettings();
 
-  Serial2.begin(115200, SERIAL_8N1, PIN_UART_RX, PIN_UART_TX);
   setupDriver();
 
   engine.init();

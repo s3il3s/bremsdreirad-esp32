@@ -1,13 +1,14 @@
 /*
  * Bremsdreirad – MOTORTEST ohne Hallsensoren
  *
- * Zum Ausprobieren von ESP32 + TMC2209 + NEMA17, bevor Sensoren und Bremse dran sind.
+ * Zum Ausprobieren von ESP32 + BTT TMC5160T Pro (SPI) + NEMA17, bevor Sensoren und Bremse dran sind.
+ * Versorgung: 1x Makita 18 V, Step-up 48 V an VM.
  *  - ESP32 oeffnet das WLAN "Bremsdreirad" (Passwort physik123) -> http://192.168.4.1
  *  - Motor an/aus, Dauerlauf mit einstellbarer Frequenz (Umdrehungen pro Sekunde),
  *    Frequenz waehrend des Laufs aendern, Richtung, Schrittweise drehen
- *  - Treiber: Strom, SpreadCycle/StealthChop, UART-Verbindung, Temperatur- und Fehlerflags
+ *  - Treiber: Strom, SpreadCycle/StealthChop, SPI-Verbindung, Temperatur- und Fehlerflags
  *  - Drehzahltest: faehrt automatisch 2 -> 20 Hz in Stufen hoch (hoeren, ab wann er stottert)
- *  - Akkuspannung an GPIO 34 (Spannungsteiler 120k/8k2), Motor-Sperre unter 31 V
+ *  - Akkuspannung an GPIO 34 (Spannungsteiler 120k/8k2), Motor-Sperre unter 15,5 V
  *  - Hallsensor an GPIO 33: misst die tatsaechliche Drehzahl (1 Magnet = 1 Impuls pro Umdrehung),
  *    zeigt Schritte pro Umdrehung (Schrittverlust) und eine Anzeige, die bei Magnet gruen wird
  *
@@ -20,6 +21,7 @@
 #include <TMCStepper.h>
 #include <FastAccelStepper.h>
 #include "akku.h"
+#include "treiber.h"
 
 // ---------------- WLAN ----------------
 const char *AP_SSID = "Bremsdreirad";
@@ -29,17 +31,13 @@ const char *AP_PASS = "physik123";
 constexpr int PIN_STEP    = 25;
 constexpr int PIN_DIR     = 26;
 constexpr int PIN_EN      = 27;   // LOW = Treiber an
-constexpr int PIN_UART_RX = 16;   // direkt an PDN_UART
-constexpr int PIN_UART_TX = 17;   // ueber 1 kOhm an PDN_UART
+// SPI zum TMC5160: GPIO 23/19/18/5, siehe treiber.h
 constexpr int PIN_HALL    = 33;   // A3144: VCC 5 V, OUT mit 10 kOhm nach 3V3, LOW bei Magnet
 
-constexpr float    R_SENSE        = 0.11f;
-constexpr uint8_t  DRIVER_ADDRESS = 0;
 constexpr uint16_t MICROSTEPS     = 8;
 constexpr uint32_t STEPS_PER_REV  = 200UL * MICROSTEPS;
-constexpr uint16_t MAX_CURRENT_MA = 1400;
+constexpr uint16_t MAX_CURRENT_MA = 2000;
 
-TMC2209Stepper driver(&Serial2, R_SENSE, DRIVER_ADDRESS);
 FastAccelStepperEngine engine;
 FastAccelStepper *stepper = nullptr;
 WebServer server(80);
@@ -120,20 +118,12 @@ void resetHall() {
 
 // ---------------- Treiber ----------------
 void applyDriver() {
-  driver.rms_current(currentMa);
-  driver.en_spreadCycle(spreadCycle);
+  treiberStrom(currentMa);
+  treiberModus(spreadCycle);
 }
 
 void setupDriver() {
-  driver.begin();
-  driver.toff(4);
-  driver.blank_time(24);
-  driver.I_scale_analog(false);
-  driver.pdn_disable(true);
-  driver.mstep_reg_select(true);
-  driver.microsteps(MICROSTEPS);
-  driver.pwm_autoscale(true);
-  applyDriver();
+  treiberSetup(currentMa, MICROSTEPS, spreadCycle);
 }
 
 uint32_t sps(float hz) { return (uint32_t)(hz * STEPS_PER_REV + 0.5f); }
@@ -160,7 +150,7 @@ String handleCommand(String line) {
   char buf[120];
 
   if (akku::blocked() && (cmd == "run" || cmd == "sweep" || cmd == "j" || cmd == "on"))
-    return "Akku leer - Motor gesperrt. Akkus laden.";
+    return "Akku leer - Motor gesperrt. Akku laden oder tauschen.";
   if (cmd == "vcal" && !isnan(val)) return akku::calibrate(val);
   if (cmd == "stop") { stopSoft(); return "Bremst sanft ab."; }
   if (cmd == "notstop") {
@@ -270,11 +260,11 @@ label{display:block;margin:10px 0 2px;font-weight:600}input[type=range]{width:10
 <div class="row"><button class="sec" onclick="c('dir')">Richtung wechseln</button></div>
 <div id="msg"></div></div>
 
-<div class="card"><h2>Akku (2× Makita in Reihe)</h2>
+<div class="card"><h2>Akku (Makita 18 V)</h2>
 <div class="big"><div><span id="vb">–</span><small>Volt</small></div><div><span id="vp">–</span><small>ca. Ladung</small></div><div><span id="vs" style="font-size:16px">–</span><small>Zustand</small></div></div>
 <div class="row"><input id="vc" type="number" step="0.01" placeholder="gemessen, z. B. 39.8" style="flex:1;padding:10px;border:1px solid #d1d5db;border-radius:10px;font-size:16px">
 <button class="sec" onclick="c('vcal '+vc.value)">Anzeige kalibrieren</button></div>
-<small style="color:#6b7280">Unter 31 V wird der Motor gesperrt, damit die Makita-Akkus nicht tiefentladen werden. Ab 33,5 V wieder frei.</small></div>
+<small style="color:#6b7280">Unter 15,5 V wird der Motor gesperrt, damit der Makita-Akku nicht tiefentladen wird. Ab 17 V wieder frei.</small></div>
 
 <div class="card"><h2>Treiber</h2>
 <label>Motorstrom <span class="val" id="iv"></span></label>
@@ -299,7 +289,7 @@ if(s.hspp&&s.running){const d=s.hspp-s.spr,bad=Math.abs(d)>s.spr/20;$('hdev').in
 else $('hdev').textContent='–';
 setR('f',s.f,' Hz');setR('a',s.a,' Hz/s');setR('i',s.i,' mA');
 const F=(b,t,f)=>b?`<span class="bad">${t}</span>`:`<span class="good">${f}</span>`;
-$('drv').innerHTML=`<span>UART</span>${s.uart?'<span class="good">OK</span>':'<span class="bad">keine Verbindung – 1 kΩ / PDN_UART prüfen</span>'}
+$('drv').innerHTML=`<span>SPI</span>${s.uart?'<span class="good">OK</span>':'<span class="bad">keine Verbindung – 48 V an VM? SPI-Kabel prüfen</span>'}
 <span>Modus</span><span>${s.spread?'SpreadCycle':'StealthChop'}</span><span>Strom (eingestellt)</span><span>${s.irms} mA</span>
 <span>Temperatur</span>${F(s.ot||s.otpw,s.ot?'ÜBERHITZT':'Vorwarnung',"ok")}
 <span>Kurzschluss</span>${F(s.s2g,'JA – Verkabelung prüfen!','nein')}
@@ -309,15 +299,15 @@ $('drv').innerHTML=`<span>UART</span>${s.uart?'<span class="good">OK</span>':'<s
 setInterval(poll,200);poll();
 </script></body></html>)HTML";
 
-bool drvUart = false, drvOt = false, drvOtpw = false, drvS2g = false, drvOl = false;
+bool drvOk = false, drvOt = false, drvOtpw = false, drvS2g = false, drvOl = false;
 uint16_t drvIrms = 0;
 uint32_t drvCheckedMs = 0;
 
 void checkDriver() {
-  drvUart = driver.test_connection() == 0;
-  if (drvUart) {
+  drvOk = treiberCheck();
+  if (drvOk) {
     drvOt = driver.ot(); drvOtpw = driver.otpw();
-    drvS2g = driver.s2ga() || driver.s2gb();
+    drvS2g = treiberKurzschluss();
     drvOl = driver.ola() || driver.olb();
     drvIrms = driver.rms_current();
   }
@@ -335,7 +325,7 @@ void webStatus() {
     "\"hhz\":%.3f,\"hnow\":%s,\"hcnt\":%lu,\"hspp\":%ld,\"spr\":%lu,%s}",
     stepper->isRunning() ? "true" : "false", sweepActive ? "true" : "false", sweepHz, fabsf(hz), rev,
     freqHz, accelHzPerS, currentMa, spreadCycle ? "true" : "false", enabled ? "true" : "false",
-    forward ? "true" : "false", drvUart ? "true" : "false", drvOt ? "true" : "false",
+    forward ? "true" : "false", drvOk ? "true" : "false", drvOt ? "true" : "false",
     drvOtpw ? "true" : "false", drvS2g ? "true" : "false", drvOl ? "true" : "false", drvIrms,
     hallHz(), digitalRead(PIN_HALL) == LOW ? "true" : "false", (unsigned long)hallCount,
     (long)stepsPerPulse, (unsigned long)STEPS_PER_REV, akku::json());
@@ -348,7 +338,6 @@ void setup() {
   delay(300);
   Serial.println("\n=== Bremsdreirad MOTORTEST ===");
 
-  Serial2.begin(115200, SERIAL_8N1, PIN_UART_RX, PIN_UART_TX);
   setupDriver();
 
   engine.init();
@@ -376,7 +365,7 @@ void setup() {
 
   checkDriver();
   Serial.printf("WLAN '%s' (Passwort %s) -> http://%s\n", AP_SSID, AP_PASS, WiFi.softAPIP().toString().c_str());
-  Serial.printf("UART zum TMC2209: %s\n", drvUart ? "OK" : "FEHLER");
+  Serial.printf("SPI zum TMC5160: %s\n", drvOk ? "OK" : "FEHLER (48 V an VM? SPI-Kabel pruefen)");
   Serial.println("Befehle auch hier: run, stop, notstop, f <Hz>, a <Hz/s>, i <mA>, j <Umdr.>, dir, mode, on, off, sweep, hallreset, vcal <Volt>");
 }
 
